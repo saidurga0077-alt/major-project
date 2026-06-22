@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Management System</title>
+    <style>
+        :root {
+            --primary: #e67e22;
+            --success: #2ecc71;
+            --bg: #f4f6f9;
+            --dark: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg);
+            color: var(--dark);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            color: #34495e;
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .menu-details strong {
+            display: block;
+            font-size: 1.1rem;
+        }
+
+        .menu-details small {
+            color: #7f8c8d;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .basket-section {
+            margin-top: 30px;
+            background: #fffdf9;
+            padding: 15px;
+            border: 1px dashed var(--primary);
+            border-radius: 6px;
+        }
+
+        .basket-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+        }
+
+        .btn-order {
+            background-color: var(--success);
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            margin-top: 15px;
+        }
+
+        .order-card {
+            background: #fafafa;
+            border-left: 5px solid #f1c40f;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            position: relative;
+        }
+
+        .order-card.served {
+            border-left-color: var(--success);
+            background: #f4fbf7;
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .status-pending { background: #fef9e7; color: #f1c40f; }
+        .status-served { background: #e8f8f5; color: var(--success); }
+
+        .btn-serve {
+            background-color: #3498db;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🍽️ Restaurant Management System (RMS Dashboard)</h1>
+
+    <div class="grid">
+        
+        <div class="panel">
+            <h2>1. Customer Menu</h2>
+            <input type="text" id="tableNumber" placeholder="Enter Table Number (e.g., Table 5)">
+            
+            <div id="menu-list">
+                </div>
+
+            <div class="basket-section">
+                <h3>Your Basket</h3>
+                <div id="basket-items">Your basket is empty.</div>
+                <h3 id="basket-total" style="text-align: right; margin-top: 15px;">Total: $0.00</h3>
+                <button class="btn-order" onclick="placeOrder()">Place Order</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>2. Live Kitchen Orders</h2>
+            <div id="kitchen-orders">
+                <p style="color: #7f8c8d;">No active orders at the moment.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Static Menu Items Data
+        const menuItems = [
+            { id: 1, name: "Cheese Burger", desc: "Juicy beef patty with cheddar cheese", price: 10.99 },
+            { id: 2, name: "French Fries", desc: "Crispy salted golden potato fries", price: 4.50 },
+            { id: 3, name: "Chicken Biryani", desc: "Hyderabadi dum biryani served with raita", price: 14.99 },
+            { id: 4, name: "Iced Latte", desc: "Cold brewed espresso with fresh milk", price: 3.99 }
+        ];
+
+        let basket = {};
+        let ordersList = [];
+
+        // Function to display the menu items on the screen
+        function displayMenu() {
+            const menuContainer = document.getElementById('menu-list');
+            menuContainer.innerHTML = menuItems.map(item => `
+                <div class="menu-item">
+                    <div class="menu-details">
+                        <strong>${item.name}</strong>
+                        <small>${item.desc}</small>
+                        <div style="color: var(--primary); font-weight: bold; margin-top: 2px;">$${item.price.toFixed(2)}</div>
+                    </div>
+                    <button onclick="addToBasket(${item.id})">+</button>
+                </div>
+            `).join('');
+        }
+
+        // Add an item to the basket
+        function addToBasket(id) {
+            const item = menuItems.find(i => i.id === id);
+            if (!basket[id]) {
+                basket[id] = { ...item, quantity: 0 };
+            }
+            basket[id].quantity += 1;
+            updateBasketUI();
+        }
+
+        // Update the Basket User Interface
+        function updateBasketUI() {
+            const basketContainer = document.getElementById('basket-items');
+            const totalContainer = document.getElementById('basket-total');
+            const itemsArray = Object.values(basket);
+
+            if (itemsArray.length === 0) {
+                basketContainer.innerHTML = "Your basket is empty.";
+                totalContainer.innerText = "Total: $0.00";
+                return;
+            }
+
+            basketContainer.innerHTML = itemsArray.map(item => `
+                <div class="basket-item">
+                    <span>${item.name} (x${item.quantity})</span>
+                    <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                </div>
+            `).join('');
+
+            const grandTotal = itemsArray.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            totalContainer.innerText = `Total: $${grandTotal.toFixed(2)}`;
+        }
+
+        // Submit and place the order
+        function placeOrder() {
+            const tableNum = document.getElementById('tableNumber').value.trim();
+            const basketItems = Object.values(basket);
+
+            if (!tableNum) {
+                alert("Please enter a table number!");
+                return;
+            }
+            if (basketItems.length === 0) {
+                alert("Your basket must contain at least one item to place an order!");
+                return;
+            }
+
+            const total = basketItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            // Create a new order object
+            const newOrder = {
+                id: Date.now(),
+                table: tableNum,
+                items: basketItems,
+                totalAmount: total,
+                status: "Pending"
+            };
+
+            ordersList.push(newOrder);
+            
+            // Reset fields and basket
+            basket = {};
+            document.getElementById('tableNumber').value = '';
+            updateBasketUI();
+            updateKitchenUI();
+        }
+
+        // Update the Kitchen Dashboard Interface
+        function updateKitchenUI() {
+            const kitchenContainer = document.getElementById('kitchen-orders');
+
+            if (ordersList.length === 0) {
+                kitchenContainer.innerHTML = `<p style="color: #7f8c8d;">No active orders at the moment.</p>`;
+                return;
+            }
+
+            // Using slice().reverse() so that the latest incoming orders appear at the top
+            kitchenContainer.innerHTML = ordersList.slice().reverse().map(order => `
+                <div class="order-card ${order.status === 'Served' ? 'served' : ''}">
+                    <div class="order-header">
+                        <span>📍 ${order.table}</span>
+                        <span class="status-badge ${order.status === 'Served' ? 'status-served' : 'status-pending'}">${order.status}</span>
+                    </div>
+                    <div>
+                        ${order.items.map(i => `${i.name} <b>x${i.quantity}</b>`).join(', ')}
+                    </div>
+                    <div style="margin-top: 10px; font-weight: bold;">Total Cost: $${order.totalAmount.toFixed(2)}</div>
+                    ${order.status === 'Pending' ? 
+                        `<button class="btn-serve" onclick="serveOrder(${order.id})">Mark as Served</button>` : ''
+                    }
+                </div>
+            `).join('');
+        }
+
+        // Transition order status from Pending to Served
+        function serveOrder(orderId) {
+            const order = ordersList.find(o => o.id === orderId);
+            if (order) {
+                order.status = "Served";
+                updateKitchenUI();
+            }
+        }
+
+        // Run on initial page load to populate UI menu items
+        displayMenu();
+    </script>
+</body>
+</html>
